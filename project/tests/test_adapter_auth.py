@@ -84,4 +84,3 @@ class AdapterAuthTests(unittest.TestCase):
                         pass
             except Exception:
                 pass
-

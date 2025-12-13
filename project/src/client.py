@@ -3,11 +3,6 @@
 
 Sends a handshake, discovers capabilities, calls `get_time`, and reads `info://about`.
 """
-#!/usr/bin/env python3
-"""Minimal client that spawns the local MCP-like server and exercises it.
-
-Sends a handshake, discovers capabilities, calls `get_time`, and reads `info://about`.
-"""
 import sys
 import json
 import subprocess

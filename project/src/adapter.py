@@ -1,23 +1,6 @@
 #!/usr/bin/env python3
 """Minimal MCP adapter: exposes a simple HTTP endpoint to call MCP tools.
 
-Usage: python3 adapter.py
-
-The adapter starts your `server.py` as a child process, sends a handshake, and
-forwards POST /call-tool JSON bodies to the MCP server.
-"""
-import http.server
-import socketserver
-import json
-import subprocess
-import sys
-import os
-import threading
-from urllib.parse import urlparse
-
-#!/usr/bin/env python3
-"""Minimal MCP adapter: exposes a simple HTTP endpoint to call MCP tools.
-
 Usage: python3 project/src/adapter.py
 
 The adapter starts the local `server.py` as a child process, sends a
@@ -30,6 +13,7 @@ import socketserver
 import json
 import subprocess
 import sys
+import os
 import threading
 from urllib.parse import urlparse
 
@@ -41,7 +25,13 @@ SERVER_PY = str(HERE.joinpath("server.py"))
 
 class MCPAdapter:
     def __init__(self):
-        self.proc = subprocess.Popen([sys.executable, SERVER_PY], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.proc = subprocess.Popen(
+            [sys.executable, SERVER_PY],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
         self.lock = threading.Lock()
         self.next_id = 2
         # handshake
