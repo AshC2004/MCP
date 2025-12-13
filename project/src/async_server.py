@@ -8,15 +8,19 @@ import asyncio
 import json
 from datetime import datetime
 from pathlib import Path
+import logging
 
 LOG_PATH = Path(__file__).with_name("mcp_protocol_async.log")
+
+log = logging.getLogger(__name__)
 
 
 def log_protocol(direction, payload):
     try:
         ts = datetime.utcnow().isoformat()
+        entry = {"ts": ts, "dir": direction, "payload": payload}
         with LOG_PATH.open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"ts": ts, "dir": direction, "payload": payload}, ensure_ascii=False) + "\n")
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
     except Exception:
         pass
 
@@ -48,7 +52,9 @@ async def send_obj(writer: asyncio.StreamWriter, obj):
 
 
 async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
-    peer = writer.get_extra_info("peername")
+    peername = writer.get_extra_info("peername")
+    if peername:
+        log.debug("Connection from %s", peername)
     while not reader.at_eof():
         data = await reader.readline()
         if not data:
@@ -67,11 +73,27 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
         mtype = msg.get("type")
 
         if mtype == "handshake":
-            await send_obj(writer, {"id": mid, "type": "handshake_ack", "server": "async-mcp", "version": "1.0"})
+            await send_obj(
+                writer,
+                {
+                    "id": mid,
+                    "type": "handshake_ack",
+                    "server": "async-mcp",
+                    "version": "1.0",
+                },
+            )
             continue
 
         if mtype == "discover":
-            await send_obj(writer, {"id": mid, "type": "discover_resp", "tools": list(TOOLS.keys()), "resources": list(RESOURCES.keys())})
+            await send_obj(
+                writer,
+                {
+                    "id": mid,
+                    "type": "discover_resp",
+                    "tools": list(TOOLS.keys()),
+                    "resources": list(RESOURCES.keys()),
+                },
+            )
             continue
 
         if mtype == "call_tool":
@@ -79,25 +101,53 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
             args = msg.get("args", {}) or {}
             fn = TOOLS.get(tool_name)
             if fn is None:
-                await send_obj(writer, {"id": mid, "type": "error", "error": f"unknown tool: {tool_name}", "details": {"available_tools": list(TOOLS.keys())}})
+                await send_obj(
+                    writer,
+                    {
+                        "id": mid,
+                        "type": "error",
+                        "error": f"unknown tool: {tool_name}",
+                        "details": {"available_tools": list(TOOLS.keys())},
+                    },
+                )
                 continue
             try:
                 result = fn(**(args or {}))
-                await send_obj(writer, {"id": mid, "type": "result", "result": result})
+                await send_obj(
+                    writer,
+                    {"id": mid, "type": "result", "result": result},
+                )
             except Exception as e:
-                await send_obj(writer, {"id": mid, "type": "error", "error": "tool execution error", "details": str(e)})
+                await send_obj(
+                    writer,
+                    {
+                        "id": mid,
+                        "type": "error",
+                        "error": "tool execution error",
+                        "details": str(e),
+                    },
+                )
             continue
 
         if mtype == "read_resource":
             uri = msg.get("resource")
             content = RESOURCES.get(uri)
             if content is None:
-                await send_obj(writer, {"id": mid, "type": "error", "error": f"unknown resource: {uri}"})
+                await send_obj(
+                    writer,
+                    {"id": mid, "type": "error", "error": f"unknown resource: {uri}"},
+                )
             else:
-                await send_obj(writer, {"id": mid, "type": "resource", "resource": uri, "content": content})
+                await send_obj(
+                    writer,
+                    {"id": mid, "type": "resource", "resource": uri, "content": content},
+                )
             continue
 
-        await send_obj(writer, {"id": mid, "type": "error", "error": f"unknown message type: {mtype}"})
+        await send_obj(
+            writer,
+            {"id": mid, "type": "error", "error": f"unknown message type: {mtype}"},
+        )
 
 
 async def run_server(host="127.0.0.1", port=9000):

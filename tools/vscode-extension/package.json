@@ -1,0 +1,71 @@
+{
+  "name": "mcp-adapter-extension",
+  "displayName": "MCP Adapter Helper",
+  "description": "Call MCP tools via HTTP adapter from VS Code",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.50.0"
+  },
+  "main": "extension.js",
+  "activationEvents": [
+    "onCommand:mcp.callTool",
+    "onCommand:mcp.openAdapterSettings"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "mcp.callTool",
+        "title": "MCP: Call Tool"
+      },
+      {
+        "command": "mcp.openAdapterSettings",
+        "title": "MCP: Configure Adapter"
+      }
+    ],
+    "configuration": {
+      "title": "MCP Adapter",
+      "properties": {
+        "mcp.adapter.url": {
+          "type": "string",
+          "default": "http://127.0.0.1:5000",
+          "description": "URL of the MCP HTTP adapter"
+        },
+        "mcp.adapter.token": {
+          "type": "string",
+          "description": "Bearer token for MCP adapter authentication (optional)"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package",
+    "test": "echo 'No tests configured'"
+  },
+  "publisher": "AshCh2004",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AshC2004/MCP"
+  },
+  "license": "MIT",
+  "categories": [
+    "Other",
+    "Extension Packs"
+  ],
+  "keywords": [
+    "mcp",
+    "llm",
+    "adapter",
+    "tools"
+  ],
+  "devDependencies": {
+    "@types/vscode": "^1.50.0",
+    "@types/node": "^14.0.0",
+    "typescript": "^4.0.0"
+  },
+  "dependencies": {
+    "node-fetch": "^2.7.0"
+  }
+}

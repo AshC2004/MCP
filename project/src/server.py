@@ -1,36 +1,4 @@
 #!/usr/bin/env python3
-"""Minimal MCP-like server over stdio for learning and experimentation.
-
-Protocol: newline-delimited JSON messages. Each message is an object with:
- - id: client-supplied id
- - type: one of 'handshake', 'discover', 'call_tool'
-
-Responses are JSON objects written to stdout, one per line.
-This server exposes one tool: `get_time` and one resource: `info://about`.
-"""
-import sys
-import json
-import inspect
-from datetime import datetime
-from pathlib import Path
-
-# Log file for protocol messages (don't write to stdout)
-LOG_PATH = Path(__file__).with_name("mcp_protocol.log")
-
-
-def log_protocol(direction: str, payload):
-    try:
-        ts = datetime.utcnow().isoformat()
-        entry = {"ts": ts, "dir": direction, "payload": payload}
-        with LOG_PATH.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    except Exception:
-        # never break the protocol for logging failures
-        pass
-
-
-TOOLS = {}
-#!/usr/bin/env python3
 """Clean MCP demo server (NDJSON over stdio).
 
 Placed in `project/src/` as the canonical learning server. It exposes a
@@ -123,11 +91,25 @@ def handle_message(msg: Dict[str, Any]) -> None:
     mtype = msg.get("type")
 
     if mtype == "handshake":
-        send({"id": mid, "type": "handshake_ack", "server": "mcp-starter", "version": "1.0"})
+        send(
+            {
+                "id": mid,
+                "type": "handshake_ack",
+                "server": "mcp-starter",
+                "version": "1.0",
+            }
+        )
         return
 
     if mtype == "discover":
-        send({"id": mid, "type": "discover_resp", "tools": list(TOOLS.keys()), "resources": list(RESOURCES.keys())})
+        send(
+            {
+                "id": mid,
+                "type": "discover_resp",
+                "tools": list(TOOLS.keys()),
+                "resources": list(RESOURCES.keys()),
+            }
+        )
         return
 
     if mtype == "call_tool":
@@ -135,7 +117,14 @@ def handle_message(msg: Dict[str, Any]) -> None:
         args = msg.get("args", {}) or {}
         fn = TOOLS.get(tool_name)
         if fn is None:
-            send({"id": mid, "type": "error", "error": f"unknown tool: {tool_name}", "details": {"available_tools": list(TOOLS.keys())}})
+            send(
+                {
+                    "id": mid,
+                    "type": "error",
+                    "error": f"unknown tool: {tool_name}",
+                    "details": {"available_tools": list(TOOLS.keys())},
+                }
+            )
             return
 
         # Basic typed-argument validation using annotations
@@ -158,26 +147,46 @@ def handle_message(msg: Dict[str, Any]) -> None:
                     bad.append({"arg": name, "expected": "required", "got": "missing"})
 
         if bad:
-            send({"id": mid, "type": "error", "error": f"argument validation failed for tool {tool_name}", "details": {"issues": bad, "expected_signature": str(sig)}})
+            send(
+                {
+                    "id": mid,
+                    "type": "error",
+                    "error": f"argument validation failed for tool {tool_name}",
+                    "details": {"issues": bad, "expected_signature": str(sig)},
+                }
+            )
             return
 
         try:
             result = fn(**call_args)
             send({"id": mid, "type": "result", "result": result})
         except Exception as e:
-            send({"id": mid, "type": "error", "error": "tool execution error", "details": str(e)})
+            send(
+                {
+                    "id": mid,
+                    "type": "error",
+                    "error": "tool execution error",
+                    "details": str(e),
+                }
+            )
         return
 
     if mtype == "read_resource":
         uri = msg.get("resource")
         content = RESOURCES.get(uri)
         if content is None:
-            send({"id": mid, "type": "error", "error": f"unknown resource: {uri}"})
+            send(
+                {"id": mid, "type": "error", "error": f"unknown resource: {uri}"},
+            )
         else:
-            send({"id": mid, "type": "resource", "resource": uri, "content": content})
+            send(
+                {"id": mid, "type": "resource", "resource": uri, "content": content},
+            )
         return
 
-    send({"id": mid, "type": "error", "error": f"unknown message type: {mtype}"})
+    send(
+        {"id": mid, "type": "error", "error": f"unknown message type: {mtype}"},
+    )
 
 
 def main():
@@ -199,4 +208,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-            # Basic typed-argument validation using annotations
