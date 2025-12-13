@@ -1,0 +1,9 @@
+version: '3.8'
+services:
+  mcp-learn:
+    build: .
+    command: python3 client.py
+    volumes:
+      - ./:/app
+    stdin_open: true
+    tty: true

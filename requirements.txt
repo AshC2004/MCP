@@ -1,0 +1,6 @@
+flake8
+flask
+requests
+psycopg[binary]
+# Minimal dependencies (none required for the stdlib-only starter)
+pytest

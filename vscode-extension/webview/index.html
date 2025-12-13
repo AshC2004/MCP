@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+  <body>
+    <h3>MCP Webview</h3>
+    <div id="out" style="white-space:pre-wrap;border:1px solid #ddd;padding:8px;height:200px;overflow:auto"></div>
+    <input id="tool" placeholder="tool name" style="width:100%"><br>
+    <textarea id="args" placeholder='JSON args' style="width:100%;height:80px"></textarea><br>
+    <button id="call">Call</button>
+    <script>
+      const vscodeApi = acquireVsCodeApi();
+      document.getElementById('call').addEventListener('click', ()=>{
+        let tool = document.getElementById('tool').value;
+        let args = {};
+        try{ args = JSON.parse(document.getElementById('args').value || '{}'); }catch(e){ document.getElementById('out').innerText = 'Invalid JSON'; return; }
+        vscodeApi.postMessage({ command:'call', tool, args });
+      });
+      window.addEventListener('message', event=>{
+        const msg = event.data;
+        if(msg.command==='result') document.getElementById('out').innerText = JSON.stringify(msg.result, null, 2);
+      });
+    </script>
+  </body>
+</html>

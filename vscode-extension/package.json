@@ -1,0 +1,37 @@
+{
+  "name": "mcp-adapter-extension",
+  "displayName": "MCP Adapter Helper",
+  "description": "Minimal VS Code extension stub demonstrating calling the MCP adapter",
+  "version": "0.0.1",
+  "engines": {
+    "vscode": "^1.50.0"
+  },
+  "main": "extension.js",
+  "activationEvents": [
+    "onCommand:mcp.callTool"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "mcp.callTool",
+        "title": "MCP: Call Tool"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "echo 'prepublish placeholder'",
+    "package": "vsce package || echo 'install vsce to package'"
+  },
+  "publisher": "your-name",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-name/mcp-adapter-extension"
+  },
+  "license": "MIT",
+  "categories": [
+    "Other"
+  ],
+  "dependencies": {
+    "node-fetch": "^2.7.0"
+  }
+}
