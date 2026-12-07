@@ -2,7 +2,7 @@ version: '3.8'
 services:
   mcp-learn:
     build: .
-    command: python3 client.py
+    command: python3 project/src/client.py
     volumes:
       - ./:/app
     stdin_open: true

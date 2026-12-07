@@ -1,19 +1,25 @@
 import os
 import json
+import tempfile
 import time
 import threading
 import socketserver
 import urllib.request
 import unittest
+from pathlib import Path
 
 from project.src import adapter as adapter_module
 
 
-def start_test_server(token_value=None, port=0):
+def start_test_server(token_value=None, port=0, tmpdir=None):
     if token_value is not None:
         os.environ["MCP_ADAPTER_TOKEN"] = token_value
     else:
         os.environ.pop("MCP_ADAPTER_TOKEN", None)
+
+    if tmpdir is not None:
+        os.environ["MCP_DB_PATH"] = str(Path(tmpdir) / "mcp_demo.db")
+        os.environ["MCP_LOG_PATH"] = str(Path(tmpdir) / "mcp_protocol.log")
 
     adapter = adapter_module.MCPAdapter()
     server = socketserver.ThreadingTCPServer(("127.0.0.1", port), adapter_module.Handler)
@@ -42,12 +48,20 @@ def do_post(data, port, headers=None):
             body = he.read().decode("utf-8")
         except Exception:
             body = ""
+        finally:
+            he.close()
         return he.code, body
 
 
 class AdapterAuthTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
     def test_adapter_requires_token_and_accepts_valid_token(self):
-        server, adapter = start_test_server(token_value="test-secret", port=0)
+        server, adapter = start_test_server(token_value="test-secret", port=0, tmpdir=self._tmp.name)
         port = server.server_address[1]
         try:
             # without Authorization header -> 401
@@ -82,5 +96,27 @@ class AdapterAuthTests(unittest.TestCase):
                             f.close()
                     except Exception:
                         pass
+            except Exception:
+                pass
+
+    def test_adapter_rejects_when_token_env_missing(self):
+        server, adapter = start_test_server(token_value=None, port=0, tmpdir=self._tmp.name)
+        port = server.server_address[1]
+        try:
+            code, body = do_post({"tool": "get_time"}, port, headers={"Authorization": "Bearer any"})
+            self.assertEqual(code, 401, f"expected 401 when token unset, got {code} {body}")
+        finally:
+            try:
+                server.shutdown()
+                server.server_close()
+            except Exception:
+                pass
+            try:
+                adapter.proc.terminate()
+                adapter.proc.wait(timeout=1)
+                for fd in ("stdin", "stdout", "stderr"):
+                    f = getattr(adapter.proc, fd, None)
+                    if f:
+                        f.close()
             except Exception:
                 pass

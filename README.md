@@ -35,14 +35,14 @@ python src/client.py
 ### 3. **Start the HTTP Adapter**
 
 ```bash
-export MCP_ADAPTER_TOKEN="your-secret-token"  # optional
+export MCP_ADAPTER_TOKEN="your-secret-token"
 python project/src/adapter.py
 ```
 
 Call the adapter from any HTTP client:
 
 ```bash
-curl -X POST http://127.0.0.1:5000/call-tool \
+curl -X POST http://127.0.0.1:8000/call-tool \
   -H "Authorization: Bearer your-secret-token" \
   -H "Content-Type: application/json" \
   -d '{"tool": "get_time", "args": {}}'

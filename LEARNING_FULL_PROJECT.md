@@ -402,7 +402,7 @@ The protocol we've learned is great, but there's a problem:
 **LLMs (like Claude) don't natively speak stdio.** They can't execute `python3 -u project/src/server.py` and write to its stdin. They speak **HTTP**.
 
 So we need a **bridge**: an HTTP server that:
-1. Listens on `http://127.0.0.1:5000/call-tool`
+1. Listens on `http://127.0.0.1:8000/call-tool`
 2. Receives HTTP POST requests from the LLM
 3. Spawns the actual MCP server and forwards the request
 4. Returns the response as HTTP JSON
@@ -417,7 +417,7 @@ So we need a **bridge**: an HTTP server that:
              ▼
 ┌──────────────────────────────────┐
 │ HTTP Adapter (Flask-like)        │
-│ - Listens on port 5000           │
+│ - Listens on port 8000           │
 │ - Spawns stdio server process    │
 │ - Forwards messages              │
 │ - Validates Bearer token         │
@@ -470,20 +470,20 @@ python3 project/src/adapter.py
 
 You should see:
 ```
-Adapter listening on http://127.0.0.1:5000/call-tool
+Adapter listening on http://127.0.0.1:8000/call-tool
 ```
 
 **Terminal 2: Call it via HTTP**
 
 ```bash
 # This should FAIL (missing token)
-curl -X POST http://127.0.0.1:5000/call-tool \
+curl -X POST http://127.0.0.1:8000/call-tool \
   -H "Content-Type: application/json" \
   -d '{"tool": "get_time", "args": {}}'
 # Response: 401 Unauthorized
 
 # This should SUCCEED (with correct token)
-curl -X POST http://127.0.0.1:5000/call-tool \
+curl -X POST http://127.0.0.1:8000/call-tool \
   -H "Authorization: Bearer test-secret-123" \
   -H "Content-Type: application/json" \
   -d '{"tool": "get_time", "args": {}}'
@@ -621,7 +621,7 @@ response = llm.chat(
 
 **Step 4:** Your code makes an HTTP call to your adapter:
 ```bash
-curl -X POST http://127.0.0.1:5000/call-tool \
+curl -X POST http://127.0.0.1:8000/call-tool \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{"tool": "get_time", "args": {}}'

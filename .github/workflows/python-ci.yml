@@ -35,11 +35,11 @@ jobs:
           flake8 --max-line-length=120 project/src
 
       - name: Package VS Code extension (if present)
-        working-directory: vscode-extension
+        working-directory: tools/vscode-extension
         run: |
           if [ -f package.json ]; then
             npm ci || npm install
             npx --yes @vscode/vsce package || echo "vsce package failed (optional)"
           else
-            echo "No vscode-extension/package.json found — skipping packaging"
+            echo "No package.json found — skipping packaging"
           fi

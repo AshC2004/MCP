@@ -18,15 +18,15 @@ jobs:
           node-version: 18
 
       - name: Install dependencies
-        working-directory: vscode-extension
+        working-directory: tools/vscode-extension
         run: npm ci
 
       - name: Package extension
-        working-directory: vscode-extension
+        working-directory: tools/vscode-extension
         run: npx --yes @vscode/vsce package
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: mcp-adapter-extension-vsix
-          path: vscode-extension/*.vsix
+          path: tools/vscode-extension/*.vsix
