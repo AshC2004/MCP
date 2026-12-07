@@ -19,14 +19,15 @@ from datetime import datetime
 from pathlib import Path
 
 
-LOG_PATH = Path(__file__).with_name("mcp_protocol.log")
+LOG_PATH = Path(os.environ.get("MCP_LOG_PATH", Path(__file__).with_name("mcp_protocol.log")))
 
 
 def log_protocol(direction: str, payload: Any) -> None:
     try:
         ts = datetime.utcnow().isoformat()
         entry = {"ts": ts, "dir": direction, "payload": payload}
-        with LOG_PATH.open("a", encoding="utf-8") as f:
+        log_path = Path(os.environ.get("MCP_LOG_PATH", LOG_PATH))
+        with log_path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
     except Exception:
         pass
@@ -56,9 +57,8 @@ def get_time() -> Dict[str, float]:
     return {"time": time.time()}
 
 
-@tool
 def _get_db_conn():
-    db = os.path.join(os.path.dirname(__file__), "mcp_demo.db")
+    db = os.environ.get("MCP_DB_PATH") or os.path.join(os.path.dirname(__file__), "mcp_demo.db")
     conn = sqlite3.connect(db)
     return conn
 

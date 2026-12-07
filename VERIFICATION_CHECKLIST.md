@@ -79,7 +79,7 @@ python3 project/src/client.py
 ```bash
 export MCP_ADAPTER_TOKEN="test-secret-123"
 python3 project/src/adapter.py &
-curl -X POST http://127.0.0.1:5000/call-tool \
+curl -X POST http://127.0.0.1:8000/call-tool \
   -H "Authorization: Bearer test-secret-123" \
   -H "Content-Type: application/json" \
   -d '{"tool": "get_time", "args": {}}'

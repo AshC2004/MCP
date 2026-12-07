@@ -10,7 +10,12 @@ export function activate(context: vscode.ExtensionContext) {
         try { args = argsText ? JSON.parse(argsText) : {}; } catch (e) { vscode.window.showErrorMessage('Invalid JSON'); return; }
 
         try {
-            const res = await fetch('http://127.0.0.1:8000/call-tool', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({tool, args})});
+            const cfg = vscode.workspace.getConfiguration('mcp.adapter');
+            const baseUrl = (cfg.get<string>('url') || 'http://127.0.0.1:8000').replace(/\/$/, '');
+            const token = cfg.get<string>('token') || process.env.MCP_ADAPTER_TOKEN || '';
+            const headers: Record<string, string> = {'Content-Type': 'application/json'};
+            if (token) { headers['Authorization'] = `Bearer ${token}`; }
+            const res = await fetch(`${baseUrl}/call-tool`, {method: 'POST', headers, body: JSON.stringify({tool, args})});
             const data = await res.json();
             vscode.window.showInformationMessage('MCP result: ' + JSON.stringify(data));
         } catch (e) {

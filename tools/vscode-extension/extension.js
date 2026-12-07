@@ -42,10 +42,17 @@ function createWebviewPanel(context) {
 
 async function callAdapter(tool, args) {
     const fetch = require('node-fetch');
+    const cfg = vscode.workspace.getConfiguration('mcp.adapter');
+    const baseUrl = (cfg.get('url') || 'http://127.0.0.1:8000').replace(/\/$/, '');
+    const token = cfg.get('token') || process.env.MCP_ADAPTER_TOKEN || '';
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+    }
     try {
-        const res = await fetch('http://127.0.0.1:8000/call-tool', {
+        const res = await fetch(`${baseUrl}/call-tool`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify({ tool, args })
         });
         return await res.json();

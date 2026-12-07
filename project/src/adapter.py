@@ -8,6 +8,7 @@ handshake, and forwards POST /call-tool JSON bodies to the MCP server.
 """
 
 from pathlib import Path
+import hmac
 import http.server
 import socketserver
 import json
@@ -71,16 +72,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_response(404)
             self.end_headers()
             return
-        # Authorization: if MCP_ADAPTER_TOKEN is set, require Bearer token
-        expected = os.environ.get("MCP_ADAPTER_TOKEN")
-        if expected:
-            auth = self.headers.get("Authorization")
-            if not auth or not auth.startswith("Bearer ") or auth.split()[1] != expected:
-                self.send_response(401)
-                self.send_header("Content-Type", "application/json")
-                self.end_headers()
-                self.wfile.write(json.dumps({"error": "unauthorized"}).encode("utf-8"))
-                return
+        # Authorization: require Bearer token verified in constant time
+        expected = os.environ.get("MCP_ADAPTER_TOKEN", "")
+        auth = self.headers.get("Authorization", "")
+        parts = auth.split(" ", 1)
+        token = parts[1].strip() if len(parts) == 2 and parts[0] == "Bearer" else ""
+        if not expected or not token or not hmac.compare_digest(
+            token.encode("utf-8"), expected.encode("utf-8")
+        ):
+            self.send_response(401)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"error": "unauthorized"}).encode("utf-8"))
+            return
         length = int(self.headers.get("content-length", 0))
         body = self.rfile.read(length).decode("utf-8")
         try:
